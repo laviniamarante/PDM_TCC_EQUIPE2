@@ -1,7 +1,9 @@
 import Feather from "@expo/vector-icons/Feather";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -123,8 +125,49 @@ export default function DetalhesContrato() {
   const [novoComentario, setNovoComentario] = useState("");
   const [comentarios, setComentarios] = useState<any[]>([]);
   const [enviandoComentario, setEnviandoComentario] = useState(false);
+  const [perfil, setPerfil] = useState<string | null>(null);
 
   const idContrato = Array.isArray(id) ? id[0] : id;
+
+  useFocusEffect(
+  useCallback(() => {
+    let ativo = true;
+
+    async function carregarPerfil() {
+      setPerfil(null);
+
+      const { data: { user }, error } = await supabase.auth.getUser();
+
+      if (!ativo) return;
+
+      if (error || !user) {
+        setPerfil(null);
+        return;
+      }
+
+      const { data: pessoa, error: erroPessoa } = await supabase
+        .from("pessoa")
+        .select("perfil")
+        .eq("id_auth", user.id)
+        .single();
+
+      if (!ativo) return;
+
+      if (erroPessoa || !pessoa) {
+        setPerfil(null);
+        return;
+      }
+
+      setPerfil(pessoa.perfil);
+    }
+
+    carregarPerfil();
+
+    return () => {
+      ativo = false;
+    };
+  }, [])
+);
 
   async function carregarComentarios() {
     try {
@@ -192,6 +235,12 @@ export default function DetalhesContrato() {
   }, [idContrato]);
 
   async function enviarComentario() {
+    // Somente usuários com perfil fiscal podem enviar comentários.
+    if (perfil !== "fiscal") {
+      Alert.alert("Acesso não permitido", "Somente fiscais podem enviar comentários.");
+      return;
+    }
+
     if (!novoComentario.trim()) {
       Alert.alert("Atenção", "Digite um comentário antes de enviar.");
       return;
@@ -529,41 +578,49 @@ export default function DetalhesContrato() {
             ))
           )}
 
-          <Text style={styles.label}>Novo comentário</Text>
+          {perfil === "fiscal" ? (
+            <>
+              <Text style={styles.label}>Novo comentário</Text>
 
-          <TextInput
-            style={styles.inputComentario}
-            placeholder="Descreva sua solicitação ou observação..."
-            placeholderTextColor="#999"
-            multiline
-            numberOfLines={5}
-            textAlignVertical="top"
-            value={novoComentario}
-            onChangeText={setNovoComentario}
-            onFocus={() => {
-              setTimeout(() => {
-                scrollRef.current?.scrollToEnd({ animated: true });
-              }, 300);
-            }}
-          />
+              <TextInput
+                style={styles.inputComentario}
+                placeholder="Descreva sua solicitação ou observação..."
+                placeholderTextColor="#999"
+                multiline
+                numberOfLines={5}
+                textAlignVertical="top"
+                value={novoComentario}
+                onChangeText={setNovoComentario}
+                onFocus={() => {
+                  setTimeout(() => {
+                    scrollRef.current?.scrollToEnd({ animated: true });
+                  }, 300);
+                }}
+              />
 
-          <TouchableOpacity
-            style={[
-              styles.botaoComentario,
-              enviandoComentario && styles.botaoDesabilitado,
-            ]}
-            onPress={enviarComentario}
-            disabled={enviandoComentario}
-          >
-            {enviandoComentario ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Feather name="send" size={17} color="#FFFFFF" />
-            )}
-            <Text style={styles.textoBotaoComentario}>
-              {enviandoComentario ? "Enviando..." : "Enviar comentário"}
+              <TouchableOpacity
+                style={[
+                  styles.botaoComentario,
+                  enviandoComentario && styles.botaoDesabilitado,
+                ]}
+                onPress={enviarComentario}
+                disabled={enviandoComentario}
+              >
+                {enviandoComentario ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Feather name="send" size={17} color="#FFFFFF" />
+                )}
+                <Text style={styles.textoBotaoComentario}>
+                  {enviandoComentario ? "Enviando..." : "Enviar comentário"}
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : perfil === "diretor" ? (
+            <Text style={styles.label}>
+              Você possui permissão apenas para visualizar os comentários.
             </Text>
-          </TouchableOpacity>
+          ) : null}
         </Card>
 
         <Modal

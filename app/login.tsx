@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
 import { supabase } from "../lib/supabase";
 import {
   Image,
@@ -8,7 +9,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useLocalSearchParams } from "expo-router";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import Fontisto from "@expo/vector-icons/Fontisto";
 import { router } from "expo-router";
@@ -18,7 +18,14 @@ export default function Login() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
 
-  
+  useFocusEffect(
+  useCallback(() => {
+    setEmail("");
+    setSenha("");
+    setErro("");
+  }, [])
+);
+
 async function entrar() {
   setErro("");
 
@@ -51,14 +58,29 @@ async function entrar() {
     }
 
     if (data.user) {
-      router.replace("/(tabs)/home");
+      const { data: pessoa, error: erroPessoa } = await supabase
+        .from("pessoa")
+        .select("perfil")
+        .eq("id_auth", data.user.id)
+        .single();
+
+      if (erroPessoa || !pessoa) {
+        setErro("Não foi possível identificar seu perfil.");
+        await supabase.auth.signOut();
+        return;
+      }
+
+      if (pessoa.perfil === "fiscal" || pessoa.perfil === "diretor") {
+        router.replace("/(tabs)/home");
+      } else {
+        setErro("Este perfil não possui acesso ao aplicativo.");
+        await supabase.auth.signOut();
+      }
     }
   } catch (error) {
     setErro("Não foi possível realizar o login. Verifique sua conexão.");
   }
 }
-
-  const { saiu } = useLocalSearchParams(); useEffect(() => { if (saiu === "true") { setEmail(""); setSenha(""); } }, [saiu]);
 
   return (
     <View style={styles.container}>
