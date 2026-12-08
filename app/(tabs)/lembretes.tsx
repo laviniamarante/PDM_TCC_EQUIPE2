@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import Entypo from "@expo/vector-icons/Entypo";
@@ -11,6 +12,8 @@ import {
 } from "expo-router/react-navigation";
 
 import { supabaseFetch } from "../../lib/supabase";
+
+import descobrirTipo from "../../utils/descobrirTipo";
 
 import {
   Text,
@@ -26,20 +29,19 @@ interface Lembrete {
   descricao: string | null;
   tempo_envio: number | null;
   data_criacao: string | null;
- 
-contrato: {
-  identificador_contrato: string;
-  data_fim: string | null;
 
-  empresa: {
-    nome_contratada: string | null;
+  contrato: {
+    identificador_contrato: string;
+    data_fim: string | null;
+
+    empresa: {
+      nome_contratada: string | null;
+    } | null;
+
+    situacao_contrato: {
+      situacao: string;
+    } | null;
   } | null;
-
-  situacao_contrato: {
-    situacao: string;
-  } | null;
-} | null;
-
 
   tipo_notificacao: {
     tipo: string;
@@ -74,23 +76,6 @@ export default function Lembretes() {
   useEffect(() => {
     buscarLembretes();
   }, []);
-
-  function descobrirTipo(item: Lembrete): Filtro {
-    const status =
-      item.contrato?.situacao_contrato?.situacao
-        ?.trim()
-        .toLowerCase();
-
-    if (status === "vencido") {
-      return "vencido";
-    }
-
-    if (status === "pendente") {
-      return "pendente";
-    }
-
-    return "ativo";
-  }
 
   const lembretesFiltrados = lembretes.filter(
     (item) => {
@@ -277,7 +262,6 @@ export default function Lembretes() {
 
               <View style={styles.areaTexto}>
 
-
                 <Text style={styles.identificador}>
                   {item.contrato?.identificador_contrato}
                 </Text>
@@ -295,7 +279,7 @@ export default function Lembretes() {
                 </Text>
 
                 <Text style={styles.subtituloCard}>
-                   Nome da contratada:{" "}
+                  Nome da contratada:{" "}
                   {item.contrato?.empresa?.nome_contratada}
                 </Text>
 
@@ -362,12 +346,9 @@ const styles = StyleSheet.create({
 
   botaoFiltro: {
     backgroundColor: "white",
-
     paddingVertical: 8,
     paddingHorizontal: 15,
-
     borderRadius: 20,
-
     elevation: 2,
   },
 
@@ -383,14 +364,10 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "flex-start",
-
     backgroundColor: "white",
-
     padding: 20,
     margin: 10,
-
     borderRadius: 10,
-
     elevation: 3,
   },
 
@@ -418,7 +395,6 @@ const styles = StyleSheet.create({
   tempoTexto: {
     fontSize: 14,
     color: "#999",
-
     marginTop: 5,
     marginBottom: 6,
   },
@@ -431,43 +407,31 @@ const styles = StyleSheet.create({
 
   iconeVerde: {
     backgroundColor: "#39c172",
-
     width: 45,
     height: 45,
-
     borderRadius: 100,
-
     justifyContent: "center",
     alignItems: "center",
-
     marginRight: 15,
   },
 
   iconeAmarelo: {
     backgroundColor: "#f5ba18",
-
     width: 45,
     height: 45,
-
     borderRadius: 100,
-
     justifyContent: "center",
     alignItems: "center",
-
     marginRight: 15,
   },
 
   iconeVermelho: {
     backgroundColor: "#e53935",
-
     width: 45,
     height: 45,
-
     borderRadius: 100,
-
     justifyContent: "center",
     alignItems: "center",
-
     marginRight: 15,
   },
 
